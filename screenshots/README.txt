@@ -1,1 +1,1 @@
-Save your actual screenshots in this folder. Do not use example or fabricated screenshots as evidence.
+Here are the Screenshots present in screenshots folder.
