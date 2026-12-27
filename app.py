@@ -46,7 +46,7 @@ def index():
         url = request.form.get("url", "").strip()
 
         if not all([name, reg_no, title, url]):
-            error = "All fields are required."
+            error = "Fields missing."
         elif not valid_url(url):
             error = "Please enter a valid HTTP or HTTPS URL."
         else:
