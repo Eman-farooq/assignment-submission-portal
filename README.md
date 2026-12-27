@@ -4,6 +4,61 @@ Pushes to `lab/docker-jenkins` trigger the Jenkins pipeline through the GitHub w
 
 The Flask portal stores submissions in SQLite under DATA_DIR and listens on PORT (default 5000). The container uses /data/submissions.db. Both launch methods share the csc418-practice-data volume. Only one portal can bind host port 5000 at a time.
 
+## Lab evidence
+
+[Source branch](https://github.com/Eman-farooq/assignment-submission-portal/tree/lab/docker-jenkins) · [Passing commit](https://github.com/Eman-farooq/assignment-submission-portal/commit/0cf6ca5c7492ed767b6773248ee00c3f2ec30e42)
+
+### GitHub delivery and automatic deployment
+
+The first ping timed out. GitHub delivered the retried ping and the following push successfully. The push started Jenkins build #2 on the Windows agent. Both test runs passed all three tests. The container became healthy and the HTTP check succeeded.
+
+![GitHub push and ping retry](screenshots/01-webhook.jpg)
+
+![Jenkins build 2 started by GitHub](screenshots/02-trigger.jpg)
+
+![Build 2 passed the health check](screenshots/03-passing.jpg)
+
+### Saved submission
+
+The portal stored LAB-002 after build #2 deployed.
+
+![LAB-002 before the failure test](screenshots/04-before.jpg)
+
+### Failure and recovery
+
+Build #3 used Jenkins Replay to change the required-field message to "Fields missing." in the checkout. The registration test expected "All fields are required." and failed. Jenkins skipped deployment. Container 58f9338da8b5 continued to run image csc418-portal:2 and serve LAB-002.
+
+![Missing registration test failed](screenshots/05-failure.jpg)
+
+![Deploy skipped and build failed](screenshots/06-skipped.jpg)
+
+![Record after failed build](screenshots/07-retained.jpg)
+
+Build #4 was a manual run of the original pipeline with a fresh checkout. Both sets of three tests passed. Container 90a6129b9b1f ran image csc418-portal:4 and retained LAB-002. A subsequent [regression push](https://github.com/Eman-farooq/assignment-submission-portal/commit/905861188c18d0a75b394224855e1808ea2d1d4e) triggered build #5 automatically. The missing-registration test failed, two tests passed and deployment was skipped. Builds #6 and #7 also blocked the regression. The fix restores the expected message in app.py.
+
+![Healthy deployment on build 4](screenshots/08-recovery.jpg)
+
+![Record after deployment](screenshots/09-after.jpg)
+
+### Docker and Compose persistence
+
+This separate run used the same build #2 image on port 5097 with its own named volume, csc418-proof-data. The HTTP check found LAB-5097 after replacing the Docker container and again after Compose down and up. The two container IDs show that Docker created a new container. [Captured command output](screenshots/persistence.txt)
+
+![Docker replacement, Compose restart and volume inspection](screenshots/10-volume.jpg)
+
+
+### Build history
+
+![Jenkins test trend across four builds](screenshots/11-history.jpg)
+
+
+## Docker Hub publishing
+
+On the Windows agent, configure a Jenkins username/password credential with ID `dockerhub`. Use a Docker ID and a scoped Docker Hub token with read/write access. Never add the token to this repository. Run the job once to load its parameters and then select **Build with Parameters** and enable **PUBLISH_TO_HUB**. When enabled, publication runs only after the pipeline succeeds, including the Compose health check and HTTP request.
+
+The pipeline pushes `<docker-id>/assignment-submission-portal:<full-commit-sha>` and checks the remote manifest. A failed login, push or manifest check fails the build. The local Docker CLI login uses a temporary configuration. A successful local deployment alone does not confirm a registry push.
+
+
 ## Docker
 
 Run from the repository root with Docker Desktop running in Linux container mode. If Compose is running, stop it first with docker compose down.
@@ -44,61 +99,3 @@ Use a trusted agent labeled docker-lab on the Docker host with Git, Docker Compo
 
 Each build tags an image with its build number. Both test stages publish JUnit reports and clean up containers. Deployment requires both tests to pass. The final stage waits for container health and checks the published HTTP endpoint.
 
-For the demo, push a passing change, save a submission, then introduce a validation regression on the demo branch. Verify the failed test, skipped deployment and saved title. Revert the regression and verify a successful deployment with the same title. Capture the webhook, all three builds and persistence checks without exposing secrets.
-
-# Assignment Submission Portal
-
-## Project description
-A Flask web portal that accepts a student's name, registration number, assignment title, and submission URL. It validates required fields and URLs, saves valid submissions in SQLite, and displays saved records.
-
-## Requirements
-- Python 3.10 or newer
-- Git
-- Flask and pytest (installed from requirements.txt)
-
-## Setup on Windows PowerShell
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-## Run the portal
-```powershell
-python app.py
-```
-Open http://127.0.0.1:5000 in your browser.
-
-## Run tests
-```powershell
-python -m pytest -v
-```
-Generate actual JUnit results:
-```powershell
-python -m pytest -v --junitxml=report.xml
-```
-
-## Start the local report receiver
-In a second terminal with the virtual environment activated:
-```powershell
-python receiver.py
-```
-Receiver health check: http://127.0.0.1:5001/health
-
-Send a locally generated test report:
-```powershell
-python send_report.py
-```
-The receiver saves the received JSON to `test-report.json`.
-
-## GitHub Actions
-The workflow in `.github/workflows/ci.yml` runs on every push to `main`. To deliver reports automatically to your computer, configure a GitHub self-hosted runner on the same computer and keep both the runner and receiver running during the demonstration. A GitHub-hosted runner's localhost is not your computer's localhost.
-
-## Required demonstration
-1. Push a passing revision.
-2. Introduce a temporary defect and push it; the test workflow must fail and report the failure.
-3. Fix the defect and push again; the workflow must pass.
-4. Show the GitHub Actions results and the automatically updated local `test-report.json`.
-
-## Security note
-Do not commit passwords, access tokens, or email credentials.

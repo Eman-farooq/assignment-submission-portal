@@ -1,0 +1,21 @@
+PS> docker run -d --name csc418-proof-demo -p 127.0.0.1:5097:5000 -v csc418-proof-data:/data csc418-portal:2
+8a53cae9fdcccdbee8b5ab370f561d94fc8ee36e79d7ea8a4c3280227f23ac55
+HTTP 200   LAB-5097   Persistence check 5097   FOUND
+PS> docker rm -f csc418-proof-demo
+csc418-proof-demo
+PS> docker run -d --name csc418-proof-demo -p 127.0.0.1:5097:5000 -v csc418-proof-data:/data csc418-portal:2
+b4291ada051933e1caddc2529340db3dbc86578e23adf358a80f3f2e82593cae
+HTTP 200   LAB-5097   Persistence check 5097   FOUND
+PS> docker rm -f csc418-proof-demo
+csc418-proof-demo
+PS> docker compose up -d --no-build --wait
+HTTP 200   LAB-5097   Persistence check 5097   FOUND
+PS> docker compose down
+PS> docker compose up -d --no-build --wait
+HTTP 200   LAB-5097   Persistence check 5097   FOUND
+PS> docker volume ls --filter name=csc418-proof-data
+DRIVER    VOLUME NAME
+local     csc418-proof-data
+PS> docker volume inspect csc418-proof-data --format {{.Name}} {{.Driver}} {{.Mountpoint}}
+csc418-proof-data local /var/lib/docker/volumes/csc418-proof-data/_data
+PS> docker compose down
