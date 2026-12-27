@@ -1,0 +1,6 @@
+*
+!app.py
+!test_app.py
+!templates/
+!templates/**
+!requirements.txt
