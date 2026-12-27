@@ -4,7 +4,8 @@ import sqlite3
 from urllib.parse import urlparse
 
 app = Flask(__name__)
-DATABASE = os.environ.get("SUBMISSIONS_DB", os.path.join(os.path.dirname(__file__), "submissions.db"))
+DATA_DIR = os.environ.get("DATA_DIR", os.path.dirname(os.path.abspath(__file__)))
+DATABASE = os.path.join(DATA_DIR, "submissions.db")
 
 
 def get_db():
@@ -14,6 +15,7 @@ def get_db():
 
 
 def init_db():
+    os.makedirs(os.path.dirname(DATABASE), exist_ok=True)
     with get_db() as db:
         db.execute("""
             CREATE TABLE IF NOT EXISTS submissions (
@@ -60,7 +62,6 @@ def index():
     return render_template("index.html", submissions=submissions, error=error)
 
 
-init_db()
-
 if __name__ == "__main__":
-    app.run(debug=False)
+    init_db()
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=False)

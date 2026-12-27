@@ -1,5 +1,51 @@
 # Assignment Submission Portal
 
+The Flask portal stores submissions in SQLite under DATA_DIR and listens on PORT (default 5000). The container uses /data/submissions.db. Both launch methods share the csc418-practice-data volume. Only one portal can bind host port 5000 at a time.
+
+## Docker
+
+Run from the repository root with Docker Desktop running in Linux container mode. If Compose is running, stop it first with docker compose down.
+
+```sh
+docker build -t csc418-portal:local .
+docker run --rm csc418-portal:local python -m pytest -q
+docker volume create csc418-practice-data
+docker run -d --name csc418-manual -p 127.0.0.1:5000:5000 -v csc418-practice-data:/data csc418-portal:local
+```
+
+Open [the portal](http://127.0.0.1:5000/), save a submission with a unique title, then replace the container.
+
+```sh
+docker rm -f csc418-manual
+docker run -d --name csc418-manual -p 127.0.0.1:5000:5000 -v csc418-practice-data:/data csc418-portal:local
+```
+
+Refresh the page and check the title. Run docker rm -f csc418-manual before switching to Compose.
+
+## Compose
+
+```sh
+docker compose up -d --build
+docker compose run --rm test
+docker compose ps
+docker compose down
+docker compose up -d --wait
+docker volume ls
+docker volume inspect csc418-practice-data
+```
+
+Check the saved title again. Compose may warn that Docker created the shared volume. The test service has no submissions volume and each test uses its own temporary database. Avoid docker compose down -v when keeping data, as it requests removal of declared volumes.
+
+## Jenkins
+
+Use a trusted agent labeled docker-lab on the Docker host with Git, Docker Compose v2 or later and curl. Install Pipeline, Git, GitHub and JUnit plugins. Configure a Pipeline job using Pipeline script from SCM, Git, the repository URL, the branch containing these files and Jenkinsfile. Enable GitHub hook trigger for GITScm polling. Configure a GitHub push webhook through an HTTPS relay to /github-webhook/ and check the delivery response. Keep credentials in Jenkins. Run only trusted branches on the Docker agent.
+
+Each build tags an image with its build number. Both test stages publish JUnit reports and clean up containers. Deployment requires both tests to pass. The final stage waits for container health and checks the published HTTP endpoint.
+
+For the demo, push a passing change, save a submission, then introduce a validation regression on the demo branch. Verify the failed test, skipped deployment and saved title. Revert the regression and verify a successful deployment with the same title. Capture the webhook, all three builds and persistence checks without exposing secrets.
+
+# Assignment Submission Portal
+
 ## Project description
 A Flask web portal that accepts a student's name, registration number, assignment title, and submission URL. It validates required fields and URLs, saves valid submissions in SQLite, and displays saved records.
 
