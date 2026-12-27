@@ -1,5 +1,7 @@
 # Assignment Submission Portal
 
+Pushes to `lab/docker-jenkins` trigger the Jenkins pipeline through the GitHub webhook. Check the build log for `Started by GitHub push` to verify the trigger.
+
 The Flask portal stores submissions in SQLite under DATA_DIR and listens on PORT (default 5000). The container uses /data/submissions.db. Both launch methods share the csc418-practice-data volume. Only one portal can bind host port 5000 at a time.
 
 ## Docker
